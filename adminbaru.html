@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel - Firebase</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f7f6; padding: 20px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { background: #2c3e50; color: white; border: none; padding: 10px 20px; cursor: pointer; border-radius: 4px; width: 100%; }
+        .list-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
+        .btn-del { background: #e74c3c; width: auto; padding: 5px 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Admin Meeting Room</h2>
+    <input type="text" id="title" placeholder="Nama Meeting">
+    <input type="time" id="start">
+    <input type="time" id="end">
+    <button id="btnTambah">Tambah Jadwal</button>
+
+    <div id="meetingList" style="margin-top: 30px;"></div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-app.js";
+    import { getDatabase, ref, set, push, onValue, remove } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-database.js";
+
+    // MASUKKAN CONFIG ANDA DI SINI
+    const firebaseConfig = {
+        apiKey: "AIzaSyD6G7b17ObHBgfCMknL2M7EwMuwN4E7blQ",
+        authDomain: "ruang-meeting-dd617.firebaseapp.com",
+        databaseURL: "https://ruang-meeting-dd617-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "ruang-meeting-dd617",
+        storageBucket: "ruang-meeting-dd617.firebasestorage.app",
+        messagingSenderId: "247180404394",
+        appId: "1:247180404394:web:05295893047b5ec828d2d3",
+        measurementId: "G-FYT6SRHESX"
+
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const dbRef = ref(db, 'meetings');
+
+    // Tambah Data
+    document.getElementById('btnTambah').onclick = () => {
+        const title = document.getElementById('title').value;
+        const start = document.getElementById('start').value;
+        const end = document.getElementById('end').value;
+
+        if (title && start && end) {
+            push(dbRef, { title, start, end });
+            document.getElementById('title').value = '';
+        }
+    };
+
+    // Tampilkan & Update List
+    onValue(dbRef, (snapshot) => {
+        const listDiv = document.getElementById('meetingList');
+        listDiv.innerHTML = "<h3>Daftar Jadwal:</h3>";
+        snapshot.forEach((child) => {
+            const m = child.val();
+            listDiv.innerHTML += `
+                <div class="list-item">
+                    <span><b>${m.title}</b> (${m.start}-${m.end})</span>
+                    <button class="btn-del" onclick="hapusData('${child.key}')">Hapus</button>
+                </div>
+            `;
+        });
+    });
+
+    window.hapusData = (key) => {
+        remove(ref(db, 'meetings/' + key));
+    };
+</script>
+</body>
+</html>

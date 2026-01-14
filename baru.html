@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Meeting Room Display</title>
+    <style>
+        /* CSS Sama seperti sebelumnya (Glassmorphism Dark Mode) */
+        body { margin: 0; background: #111 url('https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1350&q=80') no-repeat center; background-size: cover; font-family: sans-serif; color: white; overflow: hidden; }
+        .overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.7); display: flex; padding: 50px; box-sizing: border-box; }
+        .left { flex: 1.5; display: flex; flex-direction: column; justify-content: center; }
+        .right { flex: 1; text-align: right; display: flex; flex-direction: column; justify-content: center; }
+        .box { background: rgba(255,255,255,0.1); backdrop-filter: blur(15px); padding: 40px; border-radius: 15px; border-left: 10px solid #fff; }
+        #clock { font-size: 8rem; font-weight: bold; margin: 0; }
+        .upcoming-item { display: flex; justify-content: space-between; margin-top: 15px; font-size: 1.5rem; opacity: 0.8; }
+    </style>
+</head>
+<body>
+
+<div class="overlay">
+    <div class="left">
+        <h2 style="opacity:0.6">MEETING ROOM A</h2>
+        <div class="box" id="activeBox">
+            <h1 id="activeTitle" style="font-size: 4rem; margin:0;">Tersedia</h1>
+            <p id="activeTime" style="font-size: 2rem;"></p>
+        </div>
+    </div>
+    <div class="right">
+        <h1 id="clock">00:00</h1>
+        <p id="date" style="font-size: 1.5rem; opacity:0.7"></p>
+        <div style="text-align: left; margin-top: 40px; border-top: 1px solid rgba(255,255,255,0.2); width: 100%;">
+            <p>Jadwal Berikutnya:</p>
+            <div id="nextList"></div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-database.js";
+
+    // MASUKKAN CONFIG ANDA DI SINI (Sama dengan admin)
+    const firebaseConfig = {
+        apiKey: "AIzaSyD6G7b17ObHBgfCMknL2M7EwMuwN4E7blQ",
+        authDomain: "ruang-meeting-dd617.firebaseapp.com",
+        databaseURL: "https://ruang-meeting-dd617-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "ruang-meeting-dd617",
+        storageBucket: "ruang-meeting-dd617.firebasestorage.app",
+        messagingSenderId: "247180404394",
+        appId: "1:247180404394:web:05295893047b5ec828d2d3",
+        measurementId: "G-FYT6SRHESX"
+
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    let allMeetings = [];
+
+    // Dengarkan perubahan data dari Firebase
+    onValue(ref(db, 'meetings'), (snapshot) => {
+        allMeetings = [];
+        snapshot.forEach(child => { allMeetings.push(child.val()); });
+        updateUI();
+    });
+
+    function updateUI() {
+        const now = new Date();
+        const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+        
+        document.getElementById('clock').innerText = timeStr;
+        document.getElementById('date').innerText = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        // Filter jadwal yang belum selesai & urutkan
+        const upcoming = allMeetings
+            .filter(m => m.end > timeStr)
+            .sort((a,b) => a.start.localeCompare(b.start));
+
+        // Cek meeting aktif
+        const active = upcoming.find(m => timeStr >= m.start && timeStr <= m.end);
+        
+        if(active) {
+            document.getElementById('activeTitle').innerText = active.title;
+            document.getElementById('activeTime').innerText = active.start + " - " + active.end;
+            document.getElementById('activeBox').style.borderLeftColor = "#4CAF50";
+        } else {
+            document.getElementById('activeTitle').innerText = "Tersedia";
+            document.getElementById('activeTime').innerText = "Tidak ada meeting berlangsung";
+            document.getElementById('activeBox').style.borderLeftColor = "#fff";
+        }
+
+        // List jadwal mendatang
+        const nextList = document.getElementById('nextList');
+        nextList.innerHTML = "";
+        upcoming.filter(m => m !== active).forEach(m => {
+            nextList.innerHTML += `<div class="upcoming-item"><span>${m.title}</span><span>${m.start}</span></div>`;
+        });
+    }
+
+    setInterval(updateUI, 1000);
+</script>
+</body>
+</html>
